@@ -298,74 +298,48 @@ async function syncIntegration(base44: any, integration: any) {
           captured_by: 'system',
         });
 
-        // 4. If previous snapshot exists → create a change event
+        // 4. If there was a previous snapshot, create a change event
         if (latestSnapshot) {
-          const oldData = latestSnapshot.snapshot_data || {};
-          const newData = policyDetails;
-          const { summary, details } = diffSnapshots(oldData, newData);
+          const { summary, details } = diffSnapshots(latestSnapshot.snapshot_data, policyDetails);
+          const aiAnalysis = await analyzeWithAI(policyName, details, latestSnapshot.snapshot_data, policyDetails);
 
-          // 5. AI analysis
-          const ai = await analyzeWithAI(policyName, details, oldData, newData);
-
-          // 6. Store audit log entry
-          const auditEntry = await base44.asServiceRole.entities.AuditLogEntry.create({
-            integration_id: integrationId,
-            event_type: 'policy_change',
-            event_time: new Date().toISOString(),
-            actor: 'system_detected',
-            resource_type: 'DLP Policy',
-            resource_id: policyId,
-            resource_name: policyName,
-            action: 'modified',
-            raw_event: policyDetails,
-            processed: true,
-          });
-
-          // 7. Create change event
           const changeEvent = await base44.asServiceRole.entities.PolicyChangeEvent.create({
             integration_id: integrationId,
             policy_id: policyId,
             policy_name: policyName,
-            changed_by: policyDetails.lastModifiedBy || 'unknown',
-            changed_at: policyDetails.lastModified || new Date().toISOString(),
+            changed_by: 'system',
+            changed_at: new Date().toISOString(),
             previous_snapshot_id: latestSnapshot.id,
             new_snapshot_id: newSnapshot.id,
             diff_summary: summary,
             diff_details: details,
-            risk_score: ai.riskScore,
-            risk_level: ai.riskLevel,
-            ai_analysis: ai.analysis,
-            recommendations: ai.recommendations,
-            rollback_steps: ai.rollback,
+            risk_score: aiAnalysis.riskScore,
+            risk_level: aiAnalysis.riskLevel,
+            ai_analysis: aiAnalysis.analysis,
+            recommendations: aiAnalysis.recommendations,
+            rollback_steps: aiAnalysis.rollback,
             status: 'New',
-            audit_log_source: auditEntry.id,
-          });
-
-          // Update audit entry with change event link
-          await base44.asServiceRole.entities.AuditLogEntry.update(auditEntry.id, {
-            change_event_id: changeEvent.id
+            audit_log_source: 'symantecDlpSync',
           });
 
           newChanges++;
+          console.log(`Policy change event created for ${policyName} (ID: ${changeEvent.id})`);
         }
-
-        // Update snapshot with change event id if it exists
       }
     }
 
-    // Update integration last_sync and status
+    // Update integration last_sync timestamp
     await base44.asServiceRole.entities.Integration.update(integrationId, {
-      status: 'Connected',
       last_sync: new Date().toISOString(),
-      metadata: { ...metadata, last_error: null, policies_monitored: policies.length }
+      status: 'Connected',
     });
 
-    return { new_changes: newChanges, policies_checked: policies.length };
+    return { success: true, new_changes: newChanges, policies_checked: policies.length };
 
   } catch (error) {
     await base44.asServiceRole.entities.Integration.update(integrationId, {
       status: 'Error',
-      metadata: { ...metadata, last_error: error.message }
+      metadata: { ...integration.metadata, last_error: String(error.message) }
     });
     throw error;
   }
