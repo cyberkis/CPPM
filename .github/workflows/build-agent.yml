@@ -1,0 +1,114 @@
+name: Build & Release cPPM Agent
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'agent/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build binaries
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+          cache-dependency-path: agent/go.sum
+
+      - name: Get version
+        id: version
+        run: |
+          VERSION=$(grep 'AgentVersion = ' agent/cmd/cppm-agent/main.go | sed 's/.*"\(.*\)"/\1/')
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "tag=v$VERSION" >> $GITHUB_OUTPUT
+          echo "Building version: $VERSION"
+
+      - name: Build all platforms
+        run: |
+          cd agent
+          go mod tidy
+          mkdir -p dist
+
+          echo "→ linux/amd64"
+          GOOS=linux  GOARCH=amd64 CGO_ENABLED=0 go build \
+            -ldflags="-s -w -X main.AgentVersion=${{ steps.version.outputs.version }}" \
+            -o dist/cppm-agent-linux-amd64 ./cmd/cppm-agent
+
+          echo "→ linux/arm64"
+          GOOS=linux  GOARCH=arm64 CGO_ENABLED=0 go build \
+            -ldflags="-s -w -X main.AgentVersion=${{ steps.version.outputs.version }}" \
+            -o dist/cppm-agent-linux-arm64 ./cmd/cppm-agent
+
+          echo "→ windows/amd64"
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build \
+            -ldflags="-s -w -X main.AgentVersion=${{ steps.version.outputs.version }}" \
+            -o dist/cppm-agent-windows-amd64.exe ./cmd/cppm-agent
+
+          cp cppm_agent.ini.template dist/
+          ls -lh dist/
+
+      - name: Create checksums
+        run: |
+          cd agent/dist
+          sha256sum * > checksums.txt
+          cat checksums.txt
+
+      - name: Delete existing release (if any)
+        run: |
+          TAG="${{ steps.version.outputs.tag }}"
+          gh release delete "$TAG" --yes 2>/dev/null || true
+          git push origin ":refs/tags/$TAG" 2>/dev/null || true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: "cPPM Agent ${{ steps.version.outputs.tag }}"
+          body: |
+            ## cPPM On-Premises Agent ${{ steps.version.outputs.tag }}
+
+            Lightweight Go binary that polls Symantec DLP locally and pushes policy changes to cPPM — outbound HTTPS only.
+
+            ### Downloads
+            | Platform | File |
+            |----------|------|
+            | Linux x86_64 | `cppm-agent-linux-amd64` |
+            | Linux ARM64  | `cppm-agent-linux-arm64` |
+            | Windows x64  | `cppm-agent-windows-amd64.exe` |
+
+            ### Quick Start
+            ```bash
+            # Linux
+            chmod +x cppm-agent-linux-amd64
+            cp cppm_agent.ini.template cppm_agent.ini
+            # Edit cppm_agent.ini with your credentials
+            ./cppm-agent-linux-amd64 --test
+            sudo ./cppm-agent-linux-amd64 --install
+            ```
+
+            ### Verify integrity
+            ```bash
+            sha256sum -c checksums.txt
+            ```
+          files: |
+            agent/dist/cppm-agent-linux-amd64
+            agent/dist/cppm-agent-linux-arm64
+            agent/dist/cppm-agent-windows-amd64.exe
+            agent/dist/cppm_agent.ini.template
+            agent/dist/checksums.txt
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
