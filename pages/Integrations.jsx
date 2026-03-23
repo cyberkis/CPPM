@@ -57,7 +57,7 @@ export default function Integrations() {
     setTesting(true);
     setTestResult(null);
     try {
-      const resp = await fetch(`https://None.base44.app/functions/symantecDlpSync`, {
+      const resp = await fetch(`https://untitled-app-2d92abbc.base44.app/functions/symantecDlpSync`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
