@@ -15,8 +15,8 @@ function Nav({ active }) {
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 32 }}>
           <div style={{ background: "linear-gradient(135deg,#6366f1,#8b5cf6)", borderRadius: 10, width: 34, height: 34, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16 }}>🛡️</div>
           <div>
-            <div style={{ fontWeight: 700, fontSize: 15, color: "#f1f5f9", letterSpacing: "-0.3px" }}>PolicyGuard</div>
-            <div style={{ fontSize: 10, color: "#475569", letterSpacing: "0.5px", textTransform: "uppercase" }}>Posture Management</div>
+            <div style={{ fontWeight: 700, fontSize: 15, color: "#f1f5f9", letterSpacing: "-0.3px" }}>cPPM</div>
+            <div style={{ fontSize: 10, color: "#475569", letterSpacing: "0.5px", textTransform: "uppercase" }}>Centralized Policy Posture Management</div>
           </div>
         </div>
         <div style={{ fontSize: 10, color: "#334155", textTransform: "uppercase", letterSpacing: "1px", marginBottom: 8, paddingLeft: 4 }}>Navigation</div>
@@ -78,7 +78,7 @@ export default function Dashboard() {
     <div style={{ background: "#0d1117", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Inter',sans-serif" }}>
       <div style={{ textAlign: "center" }}>
         <div style={{ fontSize: 32, marginBottom: 12, animation: "spin 1s linear infinite" }}>⟳</div>
-        <div style={{ color: "#475569", fontSize: 14 }}>Loading PolicyGuard...</div>
+        <div style={{ color: "#475569", fontSize: 14 }}>Loading cPPM...</div>
       </div>
     </div>
   );
@@ -91,7 +91,7 @@ export default function Dashboard() {
         <div style={{ padding: "20px 32px", borderBottom: "1px solid #1e2a3a", display: "flex", alignItems: "center", justifyContent: "space-between", background: "#0d1117", position: "sticky", top: 0, zIndex: 10 }}>
           <div>
             <div style={{ fontWeight: 700, fontSize: 20, color: "#f1f5f9" }}>Dashboard</div>
-            <div style={{ fontSize: 13, color: "#475569", marginTop: 2 }}>Security Policy Posture Overview</div>
+            <div style={{ fontSize: 13, color: "#475569", marginTop: 2 }}>Centralized Policy Posture Management</div>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <div style={{ fontSize: 12, color: "#475569" }}>{new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}</div>

@@ -13,8 +13,8 @@ function Nav({ badge }) {
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 32 }}>
           <div style={{ background: "linear-gradient(135deg,#6366f1,#8b5cf6)", borderRadius: 10, width: 34, height: 34, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16 }}>🛡️</div>
           <div>
-            <div style={{ fontWeight: 700, fontSize: 15, color: "#f1f5f9", letterSpacing: "-0.3px" }}>PolicyGuard</div>
-            <div style={{ fontSize: 10, color: "#475569", letterSpacing: "0.5px", textTransform: "uppercase" }}>Posture Management</div>
+            <div style={{ fontWeight: 700, fontSize: 15, color: "#f1f5f9", letterSpacing: "-0.3px" }}>cPPM</div>
+            <div style={{ fontSize: 10, color: "#475569", letterSpacing: "0.5px", textTransform: "uppercase" }}>Centralized Policy Posture Management</div>
           </div>
         </div>
         <div style={{ fontSize: 10, color: "#334155", textTransform: "uppercase", letterSpacing: "1px", marginBottom: 8, paddingLeft: 4 }}>Navigation</div>
