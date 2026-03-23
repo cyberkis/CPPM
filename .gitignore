@@ -1,1 +1,5 @@
 .agents/.env
+agent/dist/
+agent/cppm_agent_state.json
+agent/cppm_agent.log
+*.log

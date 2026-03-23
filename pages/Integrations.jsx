@@ -34,6 +34,7 @@ function Nav() {
           { href: "/Dashboard", icon: "▣", label: "Dashboard" },
           { href: "/Integrations", icon: "🔌", label: "Integrations" },
           { href: "/Changes", icon: "🔄", label: "Policy Changes" },
+          { href: "/DownloadAgent", icon: "↓", label: "Download Agent" },
         ].map(({ href, icon, label }) => {
           const isActive = typeof window !== "undefined" && window.location.pathname.includes(label.split(" ")[0]);
           return (

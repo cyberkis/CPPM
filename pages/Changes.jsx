@@ -22,6 +22,7 @@ function Nav({ badge }) {
           { href: "/Dashboard", icon: "▣", label: "Dashboard" },
           { href: "/Integrations", icon: "🔌", label: "Integrations" },
           { href: "/Changes", icon: "🔄", label: "Policy Changes", badge },
+          { href: "/DownloadAgent", icon: "↓", label: "Download Agent" },
         ].map(({ href, icon, label, badge: b }) => {
           const isActive = typeof window !== "undefined" && window.location.pathname.includes(label.split(" ")[0]);
           return (
