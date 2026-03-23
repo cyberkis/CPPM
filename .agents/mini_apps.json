@@ -10,6 +10,9 @@
     },
     "Integrations": {
       "title": "Integrations"
+    },
+    "DownloadAgent": {
+      "title": "DownloadAgent"
     }
   }
 }
