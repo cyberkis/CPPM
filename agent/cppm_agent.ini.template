@@ -1,0 +1,37 @@
+[agent]
+; ─── Symantec DLP Enforce Server ────────────────────────────────────────────
+; Base URL of your Enforce Server (no trailing slash)
+dlp_base_url = https://dlp-enforce.company.com
+
+; Service account credentials
+; For AD accounts use format:  user:DOMAIN  e.g.  svc-cppm:CORP
+dlp_username = svc-cppm
+
+; Password (plain text — protect this file with file system permissions)
+dlp_password = CHANGE_ME
+
+; Set to false if using a self-signed certificate on Enforce Server
+dlp_verify_ssl = true
+
+; ─── cPPM Cloud ─────────────────────────────────────────────────────────────
+; Ingest endpoint (don't change unless self-hosting)
+cppm_endpoint = https://untitled-app-2d92abbc.base44.app/functions/agentIngest
+
+; API key issued by cPPM (copy from the Integration page)
+cppm_api_key = CHANGE_ME
+
+; Integration ID from cPPM (copy from the Integration page)
+cppm_integration_id = CHANGE_ME
+
+; ─── Agent Behaviour ─────────────────────────────────────────────────────────
+; How often to sync (seconds). Default: 900 = 15 minutes
+sync_interval_seconds = 900
+
+; Path to persist state between runs
+state_file = cppm_agent_state.json
+
+; Max audit log entries to fetch per run
+batch_size = 50
+
+; Log file path
+log_file = cppm_agent.log

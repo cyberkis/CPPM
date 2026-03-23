@@ -73,13 +73,18 @@ export default function Integrations() {
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState(null);
+  const [createdAgent, setCreatedAgent] = useState(null);
 
   useEffect(() => { Integration.list().then(setIntegrations); }, []);
+
+  const generateKey = () => Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
 
   const handleSave = async () => {
     setSaving(true);
     const { username, ...rest } = form;
-    await Integration.create({ ...rest, metadata: { username, last_error: null } });
+    const agentKey = generateKey();
+    const created = await Integration.create({ ...rest, metadata: { username, agent_key: agentKey, last_error: null } });
+    setCreatedAgent({ id: created.id, agentKey });
     const updated = await Integration.list();
     setIntegrations(updated);
     setShowForm(false);
@@ -256,6 +261,56 @@ export default function Integrations() {
                   {saving ? "Saving..." : "Add Integration"}
                 </button>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* Agent Setup Modal */}
+        {createdAgent && (
+          <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.85)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:200, backdropFilter:"blur(6px)" }}>
+            <div style={{ background:"#111827", borderRadius:18, padding:36, width:560, border:"1px solid #1e2a3a", boxShadow:"0 30px 80px rgba(0,0,0,0.7)" }}>
+              <div style={{ textAlign:"center", marginBottom:28 }}>
+                <div style={{ fontSize:40, marginBottom:12 }}>🎉</div>
+                <div style={{ fontWeight:700, fontSize:18, color:"#f8fafc", marginBottom:6 }}>Integration created!</div>
+                <div style={{ fontSize:13, color:"#475569" }}>Copy the credentials below and configure the on-premises agent.</div>
+              </div>
+
+              <div style={{ background:"#080c12", border:"1px solid #1e2a3a", borderRadius:12, padding:20, marginBottom:20 }}>
+                <div style={{ fontSize:11, fontWeight:700, color:"#475569", textTransform:"uppercase", letterSpacing:"0.7px", marginBottom:14 }}>Agent Configuration</div>
+                {[
+                  { label:"CPPM_INTEGRATION_ID", value: createdAgent.id },
+                  { label:"CPPM_API_KEY",         value: createdAgent.agentKey },
+                  { label:"CPPM_ENDPOINT",        value:"https://untitled-app-2d92abbc.base44.app/functions/agentIngest" },
+                ].map(({ label, value }) => (
+                  <div key={label} style={{ marginBottom:12 }}>
+                    <div style={{ fontSize:11, color:"#334155", marginBottom:4 }}>{label}</div>
+                    <div style={{ display:"flex", alignItems:"center", gap:8 }}>
+                      <code style={{ flex:1, background:"#0d1420", border:"1px solid #1e2a3a", borderRadius:7, padding:"8px 12px", fontSize:12, color:"#a5b4fc", wordBreak:"break-all" }}>{value}</code>
+                      <button onClick={() => navigator.clipboard.writeText(value)} style={{ background:"#1e293b", border:"1px solid #1e2a3a", borderRadius:7, padding:"8px 10px", cursor:"pointer", fontSize:12, color:"#64748b", flexShrink:0 }}>Copy</button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div style={{ background:"rgba(251,191,36,0.06)", border:"1px solid rgba(251,191,36,0.15)", borderRadius:10, padding:"12px 16px", fontSize:12, color:"#fcd34d", marginBottom:20, display:"flex", gap:8 }}>
+                <span style={{ flexShrink:0 }}>⚠️</span>
+                <span>Save the API key — it won't be shown again. Paste these values into your <code style={{color:"#fbbf24"}}>cppm_agent.ini</code> file on your on-prem server.</span>
+              </div>
+
+              <div style={{ fontSize:12, color:"#334155", marginBottom:20 }}>
+                <div style={{ fontWeight:600, color:"#475569", marginBottom:8 }}>Quick start on your server:</div>
+                <div style={{ background:"#080c12", borderRadius:8, padding:"12px 14px", fontFamily:"monospace", lineHeight:2, border:"1px solid #1e2a3a" }}>
+                  <div style={{ color:"#6ee7b7" }}># Linux</div>
+                  <div style={{ color:"#94a3b8" }}>./cppm-agent-linux-amd64 --test</div>
+                  <div style={{ color:"#94a3b8" }}>./cppm-agent-linux-amd64 --daemon</div>
+                  <div style={{ color:"#64748b", marginTop:8 }}># Install as systemd service</div>
+                  <div style={{ color:"#94a3b8" }}>sudo ./cppm-agent-linux-amd64 --install</div>
+                </div>
+              </div>
+
+              <button onClick={() => setCreatedAgent(null)} style={{ width:"100%", background:"linear-gradient(135deg,#4f46e5,#7c3aed)", color:"white", border:"none", borderRadius:9, padding:"11px", cursor:"pointer", fontWeight:600, fontSize:14 }}>
+                Got it — close
+              </button>
             </div>
           </div>
         )}
