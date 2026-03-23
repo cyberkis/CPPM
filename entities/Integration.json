@@ -1,0 +1,51 @@
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "product_type": {
+      "type": "string",
+      "enum": [
+        "DLP",
+        "ZTNA",
+        "CWG",
+        "CASB",
+        "EDR",
+        "NGFW",
+        "IAM",
+        "SIEM",
+        "Other"
+      ]
+    },
+    "vendor": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Connected",
+        "Disconnected",
+        "Error",
+        "Pending"
+      ]
+    },
+    "api_endpoint": {
+      "type": "string"
+    },
+    "api_key_ref": {
+      "type": "string"
+    },
+    "last_sync": {
+      "type": "string"
+    },
+    "sync_interval_minutes": {
+      "type": "number"
+    },
+    "metadata": {
+      "type": "object"
+    }
+  },
+  "required": [],
+  "name": "Integration"
+}

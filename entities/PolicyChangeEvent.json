@@ -1,0 +1,72 @@
+{
+  "type": "object",
+  "properties": {
+    "integration_id": {
+      "type": "string"
+    },
+    "policy_id": {
+      "type": "string"
+    },
+    "policy_name": {
+      "type": "string"
+    },
+    "changed_by": {
+      "type": "string"
+    },
+    "changed_at": {
+      "type": "string"
+    },
+    "previous_snapshot_id": {
+      "type": "string"
+    },
+    "new_snapshot_id": {
+      "type": "string"
+    },
+    "diff_summary": {
+      "type": "string"
+    },
+    "diff_details": {
+      "type": "object"
+    },
+    "risk_score": {
+      "type": "number"
+    },
+    "risk_level": {
+      "type": "string",
+      "enum": [
+        "Critical",
+        "High",
+        "Medium",
+        "Low",
+        "Info"
+      ]
+    },
+    "ai_analysis": {
+      "type": "string"
+    },
+    "recommendations": {
+      "type": "string"
+    },
+    "rollback_steps": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "New",
+        "Reviewed",
+        "Accepted",
+        "Rolled Back",
+        "Escalated"
+      ]
+    },
+    "reviewed_by": {
+      "type": "string"
+    },
+    "audit_log_source": {
+      "type": "string"
+    }
+  },
+  "required": [],
+  "name": "PolicyChangeEvent"
+}

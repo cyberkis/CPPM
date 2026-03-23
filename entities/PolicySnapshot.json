@@ -1,0 +1,37 @@
+{
+  "type": "object",
+  "properties": {
+    "integration_id": {
+      "type": "string"
+    },
+    "policy_id": {
+      "type": "string"
+    },
+    "policy_name": {
+      "type": "string"
+    },
+    "policy_type": {
+      "type": "string"
+    },
+    "version": {
+      "type": "number"
+    },
+    "snapshot_data": {
+      "type": "object"
+    },
+    "raw_json": {
+      "type": "string"
+    },
+    "captured_at": {
+      "type": "string"
+    },
+    "captured_by": {
+      "type": "string"
+    },
+    "change_event_id": {
+      "type": "string"
+    }
+  },
+  "required": [],
+  "name": "PolicySnapshot"
+}

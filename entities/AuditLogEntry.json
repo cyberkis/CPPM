@@ -1,0 +1,40 @@
+{
+  "type": "object",
+  "properties": {
+    "integration_id": {
+      "type": "string"
+    },
+    "event_type": {
+      "type": "string"
+    },
+    "event_time": {
+      "type": "string"
+    },
+    "actor": {
+      "type": "string"
+    },
+    "resource_type": {
+      "type": "string"
+    },
+    "resource_id": {
+      "type": "string"
+    },
+    "resource_name": {
+      "type": "string"
+    },
+    "action": {
+      "type": "string"
+    },
+    "raw_event": {
+      "type": "object"
+    },
+    "processed": {
+      "type": "boolean"
+    },
+    "change_event_id": {
+      "type": "string"
+    }
+  },
+  "required": [],
+  "name": "AuditLogEntry"
+}

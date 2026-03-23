@@ -1,0 +1,15 @@
+{
+  "app_id": "69c18ab865b7775e2d92abbc",
+  "slug": "untitled-app-2d92abbc",
+  "pages": {
+    "Dashboard": {
+      "title": "Dashboard"
+    },
+    "Integrations": {
+      "title": "Integrations"
+    },
+    "Changes": {
+      "title": "Changes"
+    }
+  }
+}
