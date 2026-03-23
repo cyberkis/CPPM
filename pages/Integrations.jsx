@@ -14,11 +14,19 @@ const VENDORS = {
   Other: ["Other"],
 };
 
+const EMPTY_FORM = {
+  name: "", product_type: "DLP", vendor: "Symantec",
+  api_endpoint: "", username: "", api_key_ref: "",
+  sync_interval_minutes: 15, status: "Pending", metadata: {}
+};
+
 export default function Integrations() {
   const [integrations, setIntegrations] = useState([]);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ name: "", product_type: "DLP", vendor: "Symantec", api_endpoint: "", api_key_ref: "", sync_interval_minutes: 15, status: "Pending" });
+  const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState(null);
 
   useEffect(() => {
     Integration.list().then(setIntegrations);
@@ -26,11 +34,16 @@ export default function Integrations() {
 
   const handleSave = async () => {
     setSaving(true);
-    await Integration.create(form);
+    const { username, ...rest } = form;
+    await Integration.create({
+      ...rest,
+      metadata: { username, last_error: null }
+    });
     const updated = await Integration.list();
     setIntegrations(updated);
     setShowForm(false);
-    setForm({ name: "", product_type: "DLP", vendor: "Symantec", api_endpoint: "", api_key_ref: "", sync_interval_minutes: 15, status: "Pending" });
+    setForm(EMPTY_FORM);
+    setTestResult(null);
     setSaving(false);
   };
 
@@ -38,6 +51,38 @@ export default function Integrations() {
     if (!confirm("Delete this integration?")) return;
     await Integration.delete(id);
     setIntegrations(integrations.filter(i => i.id !== id));
+  };
+
+  const handleTestConnection = async () => {
+    setTesting(true);
+    setTestResult(null);
+    try {
+      const resp = await fetch(`https://None.base44.app/functions/symantecDlpSync`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          test_mode: true,
+          api_endpoint: form.api_endpoint,
+          username: form.username,
+          password: form.api_key_ref,
+        }),
+      });
+      const data = await resp.json();
+      if (data.ok || data.reachable) {
+        setTestResult({ success: true, message: "Connection successful!" });
+      } else {
+        setTestResult({ success: false, message: data.error || "Connection failed" });
+      }
+    } catch (e) {
+      setTestResult({ success: false, message: e.message });
+    }
+    setTesting(false);
+  };
+
+  const openAddForm = () => {
+    setForm(EMPTY_FORM);
+    setTestResult(null);
+    setShowForm(true);
   };
 
   const statusColors = { Connected: "#22c55e", Disconnected: "#6b7280", Error: "#ef4444", Pending: "#eab308" };
@@ -52,7 +97,7 @@ export default function Integrations() {
           <div style={{ color: "#334155" }}>|</div>
           <div style={{ fontWeight: 600, fontSize: 16, color: "#f1f5f9" }}>Integrations</div>
         </div>
-        <button onClick={() => setShowForm(true)} style={{ background: "#6366f1", color: "white", border: "none", borderRadius: 8, padding: "8px 18px", cursor: "pointer", fontWeight: 600, fontSize: 14 }}>
+        <button onClick={openAddForm} style={{ background: "#6366f1", color: "white", border: "none", borderRadius: 8, padding: "8px 18px", cursor: "pointer", fontWeight: 600, fontSize: 14 }}>
           + Add Integration
         </button>
       </div>
@@ -63,7 +108,7 @@ export default function Integrations() {
             <div style={{ fontSize: 48, marginBottom: 16 }}>🔌</div>
             <div style={{ fontSize: 18, fontWeight: 600, color: "#94a3b8", marginBottom: 8 }}>No integrations connected</div>
             <div style={{ marginBottom: 24 }}>Start by adding your first security product</div>
-            <button onClick={() => setShowForm(true)} style={{ background: "#6366f1", color: "white", border: "none", borderRadius: 8, padding: "10px 24px", cursor: "pointer", fontWeight: 600 }}>
+            <button onClick={openAddForm} style={{ background: "#6366f1", color: "white", border: "none", borderRadius: 8, padding: "10px 24px", cursor: "pointer", fontWeight: 600 }}>
               Add Symantec DLP
             </button>
           </div>
@@ -76,18 +121,39 @@ export default function Integrations() {
                     <div style={{ fontSize: 28 }}>{typeIcons[int.product_type] || "🔧"}</div>
                     <div>
                       <div style={{ fontWeight: 600, color: "#f1f5f9" }}>{int.name}</div>
-                      <div style={{ fontSize: 12, color: "#64748b" }}>{int.vendor}</div>
+                      <div style={{ fontSize: 12, color: "#64748b" }}>{int.vendor} · {int.product_type}</div>
                     </div>
                   </div>
                   <span style={{ background: statusColors[int.status] + "22", color: statusColors[int.status], borderRadius: 99, padding: "3px 10px", fontSize: 12, fontWeight: 600 }}>{int.status}</span>
                 </div>
+
                 <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-                  <span style={{ background: "#334155", borderRadius: 6, padding: "3px 8px", fontSize: 12, color: "#94a3b8" }}>{int.product_type}</span>
-                  <span style={{ background: "#334155", borderRadius: 6, padding: "3px 8px", fontSize: 12, color: "#94a3b8" }}>Every {int.sync_interval_minutes}m</span>
+                  <span style={{ background: "#334155", borderRadius: 6, padding: "3px 8px", fontSize: 12, color: "#94a3b8" }}>Sync every {int.sync_interval_minutes}m</span>
+                  {int.metadata?.policies_monitored && (
+                    <span style={{ background: "#334155", borderRadius: 6, padding: "3px 8px", fontSize: 12, color: "#94a3b8" }}>{int.metadata.policies_monitored} policies</span>
+                  )}
                 </div>
+
                 {int.api_endpoint && (
-                  <div style={{ fontSize: 12, color: "#475569", marginBottom: 12, wordBreak: "break-all" }}>{int.api_endpoint}</div>
+                  <div style={{ fontSize: 12, color: "#475569", marginBottom: 8, wordBreak: "break-all" }}>{int.api_endpoint}</div>
                 )}
+
+                {int.metadata?.username && (
+                  <div style={{ fontSize: 12, color: "#475569", marginBottom: 8 }}>👤 {int.metadata.username}</div>
+                )}
+
+                {int.last_sync && (
+                  <div style={{ fontSize: 11, color: "#334155", marginBottom: 12 }}>
+                    Last sync: {new Date(int.last_sync).toLocaleString()}
+                  </div>
+                )}
+
+                {int.metadata?.last_error && (
+                  <div style={{ background: "#7f1d1d33", border: "1px solid #ef444433", borderRadius: 6, padding: "8px 10px", fontSize: 12, color: "#fca5a5", marginBottom: 12 }}>
+                    ⚠️ {int.metadata.last_error}
+                  </div>
+                )}
+
                 <div style={{ display: "flex", gap: 8 }}>
                   <button style={{ flex: 1, background: "#334155", color: "#e2e8f0", border: "none", borderRadius: 6, padding: "6px 0", cursor: "pointer", fontSize: 13 }}>Edit</button>
                   <button onClick={() => handleDelete(int.id)} style={{ background: "#7f1d1d", color: "#fca5a5", border: "none", borderRadius: 6, padding: "6px 12px", cursor: "pointer", fontSize: 13 }}>Delete</button>
@@ -100,27 +166,11 @@ export default function Integrations() {
         {/* Add Form Modal */}
         {showForm && (
           <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 100 }}>
-            <div style={{ background: "#1e293b", borderRadius: 16, padding: 32, width: 480, border: "1px solid #334155" }}>
-              <div style={{ fontWeight: 700, fontSize: 18, marginBottom: 24, color: "#f1f5f9" }}>Add Integration</div>
+            <div style={{ background: "#1e293b", borderRadius: 16, padding: 32, width: 500, border: "1px solid #334155", maxHeight: "90vh", overflowY: "auto" }}>
+              <div style={{ fontWeight: 700, fontSize: 18, marginBottom: 6, color: "#f1f5f9" }}>Add Integration</div>
+              <div style={{ fontSize: 13, color: "#64748b", marginBottom: 24 }}>Connect a security product to start monitoring policy changes</div>
 
-              {[
-                { label: "Name", key: "name", type: "text", placeholder: "e.g. Symantec DLP Production" },
-                { label: "API Endpoint", key: "api_endpoint", type: "text", placeholder: "https://dlp.company.com/api" },
-                { label: "API Key / Credential Ref", key: "api_key_ref", type: "text", placeholder: "Vault path or key name" },
-                { label: "Sync Interval (minutes)", key: "sync_interval_minutes", type: "number", placeholder: "15" },
-              ].map(({ label, key, type, placeholder }) => (
-                <div key={key} style={{ marginBottom: 16 }}>
-                  <label style={{ display: "block", fontSize: 13, color: "#94a3b8", marginBottom: 6 }}>{label}</label>
-                  <input
-                    type={type}
-                    placeholder={placeholder}
-                    value={form[key]}
-                    onChange={e => setForm({ ...form, [key]: type === "number" ? Number(e.target.value) : e.target.value })}
-                    style={{ width: "100%", background: "#0f172a", border: "1px solid #334155", borderRadius: 8, padding: "10px 12px", color: "#e2e8f0", fontSize: 14, boxSizing: "border-box" }}
-                  />
-                </div>
-              ))}
-
+              {/* Product Type + Vendor */}
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16 }}>
                 <div>
                   <label style={{ display: "block", fontSize: 13, color: "#94a3b8", marginBottom: 6 }}>Product Type</label>
@@ -138,9 +188,66 @@ export default function Integrations() {
                 </div>
               </div>
 
-              <div style={{ display: "flex", gap: 12, marginTop: 8 }}>
-                <button onClick={() => setShowForm(false)} style={{ flex: 1, background: "#334155", color: "#e2e8f0", border: "none", borderRadius: 8, padding: "10px 0", cursor: "pointer", fontWeight: 600 }}>Cancel</button>
-                <button onClick={handleSave} disabled={saving || !form.name} style={{ flex: 1, background: "#6366f1", color: "white", border: "none", borderRadius: 8, padding: "10px 0", cursor: "pointer", fontWeight: 600, opacity: saving || !form.name ? 0.6 : 1 }}>
+              {/* Name */}
+              <div style={{ marginBottom: 16 }}>
+                <label style={{ display: "block", fontSize: 13, color: "#94a3b8", marginBottom: 6 }}>Integration Name</label>
+                <input type="text" placeholder="e.g. Symantec DLP Production"
+                  value={form.name} onChange={e => setForm({ ...form, name: e.target.value })}
+                  style={{ width: "100%", background: "#0f172a", border: "1px solid #334155", borderRadius: 8, padding: "10px 12px", color: "#e2e8f0", fontSize: 14, boxSizing: "border-box" }} />
+              </div>
+
+              {/* API Endpoint */}
+              <div style={{ marginBottom: 16 }}>
+                <label style={{ display: "block", fontSize: 13, color: "#94a3b8", marginBottom: 6 }}>Enforce Server URL</label>
+                <input type="text" placeholder="https://dlp-enforce.company.com"
+                  value={form.api_endpoint} onChange={e => setForm({ ...form, api_endpoint: e.target.value })}
+                  style={{ width: "100%", background: "#0f172a", border: "1px solid #334155", borderRadius: 8, padding: "10px 12px", color: "#e2e8f0", fontSize: 14, boxSizing: "border-box" }} />
+                <div style={{ fontSize: 11, color: "#475569", marginTop: 4 }}>Base URL of your Symantec DLP Enforce Server (no trailing slash)</div>
+              </div>
+
+              {/* Username + Password side by side */}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16 }}>
+                <div>
+                  <label style={{ display: "block", fontSize: 13, color: "#94a3b8", marginBottom: 6 }}>API Username</label>
+                  <input type="text" placeholder="dlp-api-user"
+                    value={form.username} onChange={e => setForm({ ...form, username: e.target.value })}
+                    style={{ width: "100%", background: "#0f172a", border: "1px solid #334155", borderRadius: 8, padding: "10px 12px", color: "#e2e8f0", fontSize: 14, boxSizing: "border-box" }} />
+                  <div style={{ fontSize: 11, color: "#475569", marginTop: 4 }}>AD users: user:DOMAIN</div>
+                </div>
+                <div>
+                  <label style={{ display: "block", fontSize: 13, color: "#94a3b8", marginBottom: 6 }}>Password</label>
+                  <input type="password" placeholder="••••••••"
+                    value={form.api_key_ref} onChange={e => setForm({ ...form, api_key_ref: e.target.value })}
+                    style={{ width: "100%", background: "#0f172a", border: "1px solid #334155", borderRadius: 8, padding: "10px 12px", color: "#e2e8f0", fontSize: 14, boxSizing: "border-box" }} />
+                </div>
+              </div>
+
+              {/* Sync Interval */}
+              <div style={{ marginBottom: 20 }}>
+                <label style={{ display: "block", fontSize: 13, color: "#94a3b8", marginBottom: 6 }}>Sync Interval (minutes)</label>
+                <input type="number" placeholder="15" min="5"
+                  value={form.sync_interval_minutes} onChange={e => setForm({ ...form, sync_interval_minutes: Number(e.target.value) })}
+                  style={{ width: "100%", background: "#0f172a", border: "1px solid #334155", borderRadius: 8, padding: "10px 12px", color: "#e2e8f0", fontSize: 14, boxSizing: "border-box" }} />
+              </div>
+
+              {/* Test result */}
+              {testResult && (
+                <div style={{ background: testResult.success ? "#14532d33" : "#7f1d1d33", border: `1px solid ${testResult.success ? "#22c55e33" : "#ef444433"}`, borderRadius: 8, padding: "10px 14px", fontSize: 13, color: testResult.success ? "#86efac" : "#fca5a5", marginBottom: 16 }}>
+                  {testResult.success ? "✅" : "❌"} {testResult.message}
+                </div>
+              )}
+
+              <div style={{ display: "flex", gap: 8 }}>
+                <button onClick={() => { setShowForm(false); setTestResult(null); }}
+                  style={{ background: "#334155", color: "#e2e8f0", border: "none", borderRadius: 8, padding: "10px 16px", cursor: "pointer", fontWeight: 600, fontSize: 14 }}>
+                  Cancel
+                </button>
+                <button onClick={handleTestConnection} disabled={testing || !form.api_endpoint || !form.username || !form.api_key_ref}
+                  style={{ background: "#0f172a", color: "#94a3b8", border: "1px solid #334155", borderRadius: 8, padding: "10px 16px", cursor: "pointer", fontWeight: 600, fontSize: 14, opacity: testing ? 0.6 : 1 }}>
+                  {testing ? "Testing..." : "Test Connection"}
+                </button>
+                <button onClick={handleSave} disabled={saving || !form.name || !form.api_endpoint}
+                  style={{ flex: 1, background: "#6366f1", color: "white", border: "none", borderRadius: 8, padding: "10px 0", cursor: "pointer", fontWeight: 600, fontSize: 14, opacity: saving || !form.name ? 0.6 : 1 }}>
                   {saving ? "Saving..." : "Add Integration"}
                 </button>
               </div>
